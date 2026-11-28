@@ -1,0 +1,94 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Городской транспорт</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 0 15px;
+        }
+
+        section {
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        input, button {
+            padding: 8px;
+            margin: 5px 0;
+        }
+
+        .item {
+            border-bottom: 1px solid #eee;
+            padding: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Информационная система «Городской транспорт»</h1>
+
+    <section>
+        <h2>Поиск поездки</h2>
+        <input id="from" placeholder="Откуда (напр. Площадь)">
+        <input id="to" placeholder="Куда (напр. Южный)">
+        <button onclick="searchRoute()">Найти</button>
+        <div id="searchResult"></div>
+    </section>
+
+    <section>
+        <h2>Уведомления диспетчера</h2>
+        <div id="alerts"></div>
+        <h3>Добавить уведомление (Диспетчер)</h3>
+        <input id="alertTitle" placeholder="Заголовок">
+        <input id="alertMsg" placeholder="Текст сообщения">
+        <button onclick="addAlert()">Опубликовать</button>
+    </section>
+
+    <section>
+        <h2>Все маршруты и остановки</h2>
+        <button onclick="loadAll()">Обновить данные</button>
+        <div id="routes"></div>
+    </section>
+
+    <script>async function searchRoute() {
+            const from = document.getElementById('from').value;
+            const to = document.getElementById('to').value;
+            const res = await fetch(`/api/routes/search?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+            const div = document.getElementById('searchResult');
+            if (!res.ok) { div.innerText = 'Маршрут не найден'; return; }
+            const data = await res.json();
+            div.innerHTML = data.map(r => `<div class="item"><b>№${r.number} (${r.transportType})</b>: ${r.name}</div>`).join('');
+        }
+
+        async function loadAlerts() {
+            const res = await fetch('/api/alerts');
+            const data = await res.json();
+            document.getElementById('alerts').innerHTML = data.map(a => `<div class="item"><b>${a.title}:</b> ${a.message}</div>`).join('');
+        }
+
+        async function addAlert() {
+            const title = document.getElementById('alertTitle').value;
+            const message = document.getElementById('alertMsg').value;
+            await fetch('/api/alerts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, message })
+            });
+            loadAlerts();
+        }
+
+        async function loadAll() {
+            const res = await fetch('/api/routes');
+            const data = await res.json();
+            document.getElementById('routes').innerHTML = data.map(r => `<div class="item"><b>Маршрут №${r.number}</b> — ${r.name}</div>`).join('');
+        }
+
+        loadAlerts();
+        loadAll();</script>
+</body>
+</html>
